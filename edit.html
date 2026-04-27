@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Edit Student</title>
+  <link rel="stylesheet" href="edit.css">
+
+</head>
+<body>
+  <h2>Edit Student</h2>
+  <form id="editForm">
+    <input type="text" name="name" placeholder="Name" required />
+    <input type="email" name="email" placeholder="Email" required />
+    <input type="text" name="department" placeholder="Department" required />
+    <input type="text" name="college_name" placeholder="College" required />
+    <input type="number" name="cgpa" placeholder="CGPA" step="0.01" min="0" max="10" required />
+    <button type="submit">Save Changes</button>
+  </form>
+
+  <script>
+    const studentId = localStorage.getItem('editStudentId');
+    const loggedInEmail = localStorage.getItem('studentEmail');
+    async function fetchStudent() {
+      const res = await fetch(`/api/applications/student/${studentId}`);
+      const student = await res.json();
+      document.querySelector('[name="name"]').value = student.name;
+      document.querySelector('[name="email"]').value = student.email;
+      document.querySelector('[name="department"]').value = student.department;
+      document.querySelector('[name="college_name"]').value = student.college_name;
+      document.querySelector('[name="cgpa"]').value = student.cgpa;
+    }
+
+    document.getElementById('editForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.email = loggedInEmail;
+      const res = await fetch(`/api/students/${studentId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      const result = await res.json();
+      alert(result.message);
+      window.location.href = 'applications.html';
+    });
+
+    fetchStudent();
+  </script>
+</body>
+</html>

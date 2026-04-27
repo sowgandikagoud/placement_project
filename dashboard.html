@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Student Dashboard</title>
+  <style>
+    /* Center the container */
+    
+    body{
+      background-image: url("https://wallpapers.com/images/hd/blue-gradient-background-ax9le047zyi429xw.jpg");
+      background-size: cover;
+    }
+.container {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 20px;
+  text-align: center;
+  
+}
+/* Slide from top animation */
+@keyframes slideFromTop {
+  from {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Animate headings */
+h2,
+h3 {
+  animation: slideFromTop 0.8s ease-out;
+}
+
+/* Add slight delay to h3 */
+h3 {
+  animation-delay: 0.2s;
+  animation-fill-mode: both;
+}
+
+/* Welcome Header */
+h2 {
+  color:white;
+  font-size: 2rem;
+  margin-bottom: 10px;
+}
+
+/* Jobs Title */
+h3 {
+  font-size: 1.5rem;
+  margin-bottom: 20px;
+  color:rgb(227, 227, 232);
+}
+
+/* Job Cards Container */
+#jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Job Card */
+.card {
+  background-color: #f5f8fa;
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  background-color: #eef4ff;
+}
+
+/* Card Headings */
+.card h4 {
+  font-size: 1.4rem;
+  color: #14273b;
+  margin-bottom: 10px;
+}
+
+/* Company / Requirements */
+.card p {
+  font-size: 1rem;
+  color:rgb(58, 58, 113);
+  margin: 4px 0;
+}
+
+/* Apply Button */
+.card button {
+  margin-top: 12px;
+  padding: 10px 24px;
+  font-size: 1rem;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.card button:hover {
+  background-color: #2980b9;
+}
+
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h2>Welcome, <span id="studentName"></span></h2>
+    <h3>Available Jobs</h3>
+    <div id="jobs"></div>
+  </div>
+
+  <script>
+
+    const studentId = localStorage.getItem('studentId');
+    console.log('Student ID from localStorage:', studentId);
+
+    async function fetchJobs() {
+      try {
+        const response = await fetch('/api/jobs');
+        const jobs = await response.json();
+
+        const jobList = jobs.map(job => `
+          <div class="card">
+            <h4>${job.title}</h4>
+            <p><strong>Company:</strong> ${job.company_name}</p>
+            <p>${job.requirements}</p>
+            <button onclick="apply(${job.job_id})">Apply</button>
+          </div>
+        `).join('');
+        document.getElementById('jobs').innerHTML = jobList;
+      } catch (error) {
+        console.error('Error fetching jobs:', error);
+      }
+    }
+
+    async function apply(jobId) {
+  try {
+    const response = await fetch('/api/applications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_id: studentId, job_id: jobId }),
+    });
+
+    const result = await response.json();
+    if (response.ok) {
+      alert('Application submitted successfully!');
+      window.location.href = 'applications.html'; // ✅ Redirect to applications page
+    } else {
+      alert(result.error || 'Failed to apply.');
+    }
+  } catch (error) {
+    console.error('Apply error:', error);
+    alert('Error applying for job.');
+  }
+}
+
+
+    fetchJobs();
+  </script>
+</body>
+
+</html>

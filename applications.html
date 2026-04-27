@@ -1,0 +1,255 @@
+<!-- applications.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Applications</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f8fc;
+      margin: 0;
+      padding: 0;
+      background-image: url("https://static.vecteezy.com/system/resources/thumbnails/001/841/778/small_2x/light-purple-background-with-bubbles-vector.jpg");
+      background-size: cover;
+    }
+
+    .header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100px;
+      animation: slideDown 0.8s ease-out;
+    }
+
+    h2 {
+      font-size: 2.5rem;
+      color: rgb(79, 20, 79);
+      margin: 0;
+    }
+
+    @keyframes slideDown {
+      0% {
+        transform: translateY(-50px);
+        opacity: 0;
+      }
+      100% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    table {
+      margin: 30px auto;
+      border-collapse: collapse;
+      width: 90%;
+      background-color: #fff;
+      border-radius: 15px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    th, td {
+      padding: 12px 18px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+
+    thead {
+      background-color: rgb(146, 57, 146);
+      color: white;
+    }
+
+    tbody tr:hover {
+      background-color: plum;
+      transform: scale(1.02);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    tbody tr.clicked {
+      background-color: rgb(176, 99, 125);
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>All Applications</h2>
+  </div>
+  <div style="margin-bottom: 15px;">
+    <label>
+      Department:
+      <select id="filterDepartment">
+        <option value="">All</option>
+      </select>
+    </label>
+    <label>
+      Company:
+      <select id="filterCompany">
+        <option value="">All</option>
+      </select>
+    </label>
+    <label>
+      Job Title:
+      <select id="filterJob">
+        <option value="">All</option>
+      </select>
+    </label>
+    <button onclick="applyFilters()">Filter</button>
+    <button onclick="resetFilters()">Reset</button>
+  </div>
+  <table border="1" id="applicationsTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Student</th>
+        <th>Email</th>
+        <th>Dept</th>
+        <th>Job</th>
+        <th>Company</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="applicationsBody"></tbody>
+  </table>
+
+  <script>
+   let allApplications = [];
+
+async function fetchApplications() {
+  try {
+    const res = await fetch('/api/applications');
+    const data = await res.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("Expected array, got: " + JSON.stringify(data));
+    }
+
+    allApplications = data; // Store all data globally
+    populateFilters(data);
+    renderApplications(data);
+  } catch (err) {
+    console.error('Error fetching applications:', err.message || err);
+    document.getElementById('applicationsBody').innerHTML = `
+      <tr><td colspan="7">⚠️ Failed to load applications.</td></tr>
+    `;
+  }
+}
+
+function renderApplications(applications) {
+  const tbody = document.getElementById('applicationsBody');
+  tbody.innerHTML = '';
+
+  if (applications.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7">No applications found.</td></tr>`;
+    return;
+  }
+
+  applications.forEach(app => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${app.student_id}</td>
+      <td>${app.student_name}</td>
+      <td>${app.email}</td>
+      <td>${app.department}</td>
+      <td>${app.job_title}</td>
+      <td>${app.company_name}</td>
+      <td>
+        <button onclick="editStudent(${app.student_id})">Edit</button>
+        <button onclick="deleteStudent(${app.student_id})">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function populateFilters(data) {
+  const departments = new Set();
+  const companies = new Set();
+  const jobs = new Set();
+
+  data.forEach(app => {
+    if (app.department) departments.add(app.department);
+    if (app.company_name) companies.add(app.company_name);
+    if (app.job_title) jobs.add(app.job_title);
+  });
+
+  populateSelect('filterDepartment', departments);
+  populateSelect('filterCompany', companies);
+  populateSelect('filterJob', jobs);
+}
+
+function populateSelect(id, values) {
+  const select = document.getElementById(id);
+  select.innerHTML = '<option value="">All</option>';
+  values.forEach(val => {
+    const option = document.createElement('option');
+    option.value = val;
+    option.textContent = val;
+    select.appendChild(option);
+  });
+}
+
+function applyFilters() {
+  const dept = document.getElementById('filterDepartment').value;
+  const company = document.getElementById('filterCompany').value;
+  const job = document.getElementById('filterJob').value;
+
+  const filtered = allApplications.filter(app => {
+    return (!dept || app.department === dept) &&
+           (!company || app.company_name === company) &&
+           (!job || app.job_title === job);
+  });
+
+  renderApplications(filtered);
+}
+
+function resetFilters() {
+  document.getElementById('filterDepartment').value = '';
+  document.getElementById('filterCompany').value = '';
+  document.getElementById('filterJob').value = '';
+  renderApplications(allApplications);
+}
+
+function editStudent(id) {
+  localStorage.setItem('editStudentId', id);
+  window.location.href = 'edit.html';
+}
+
+async function deleteStudent(id) {
+  const storedEmail = localStorage.getItem('studentEmail');
+
+  if (!storedEmail) {
+    alert("You must be logged in to delete your application.");
+    return;
+  }
+
+  if (!confirm("Are you sure you want to delete your registration?")) return;
+
+  try {
+    const res = await fetch(`/api/students/${id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: storedEmail })
+    });
+
+    const result = await res.json();
+    alert(result.message);
+    fetchApplications(); // Refresh
+  } catch (err) {
+    alert("Failed to delete student");
+    console.error(err);
+  }
+}
+
+
+// Initialize
+fetchApplications();
+
+  </script>
+</body>
+</html>
+
+
+  
+
+ 
